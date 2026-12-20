@@ -2,7 +2,7 @@
   "id": "ClueBook",
   "title": "ClueBook + Web Sync (fork)",
   "description": "Модуль для создания заметок, управления задачами и связи улик на доске детектива. Форк с синхронизацией на статический сайт через GitHub.",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
@@ -14,7 +14,7 @@
   ],
   "url": "https://github.com/JarRacos/ClueBook-Sync",
   "manifest": "https://raw.githubusercontent.com/JarRacos/ClueBook-Sync/main/module.json",
-  "download": "https://raw.githubusercontent.com/JarRacos/ClueBook-Sync/dd53aff/ClueBook-Sync.zip",
+  "download": "https://raw.githubusercontent.com/JarRacos/ClueBook-Sync/8d9a579/ClueBook-Sync.zip",
   "socket": true,
   "esmodules": [
     "scripts/main.js"
