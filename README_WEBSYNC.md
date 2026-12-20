@@ -35,8 +35,20 @@
 
 ## Установка модуля
 
+### Вариант 1: через Foundry (Manifest URL)
+
+1. Загрузите папку модуля в репозиторий `https://github.com/iii16092008i-maker/ClueBook-Sync` (ветка `main`).
+2. Создайте на GitHub **Releases → Draft a new release**, тег `v2.2.1`, прикрепите файл `ClueBook-Sync.zip` (архив с `module.json` в корне) и опубликуйте релиз.
+3. В Foundry: **Add-on Modules → Install Module → Manifest URL**:
+   ```
+   https://raw.githubusercontent.com/iii16092008i-maker/ClueBook-Sync/main/module.json
+   ```
+   Нажмите **Install**. Foundry сам скачает `module.json` и архив `ClueBook-Sync.zip` из последнего релиза.
+
+### Вариант 2: вручную
+
 1. Закройте Foundry VTT.
-2. В папке `Data/modules/ClueBook` замените содержимое на файлы из этой папки (или из `ClueBook-Sync.zip`; можно распаковать в `Data/modules/ClueBook`). Сделайте резервную копию старого модуля.
+2. В папке `Data/modules/ClueBook` замените содержимое на файлы из этой папки (или из `ClueBook-Sync.zip`). Сделайте резервную копию старого модуля.
    - `module.json` остался с `id: "ClueBook"` и версией `2.2.1`, поэтому это замена оригинального модуля, а не отдельный модуль (два одновременно с одинаковым id загружать нельзя).
 3. Запустите Foundry, обновите страницу (Ctrl+F5).
 
