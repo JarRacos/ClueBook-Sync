@@ -1,0 +1,53 @@
+{
+  "id": "ClueBook",
+  "title": "ClueBook + Web Sync (fork)",
+  "description": "Модуль для создания заметок, управления задачами и связи улик на доске детектива. Форк с синхронизацией на статический сайт через GitHub.",
+  "version": "2.2.4",
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14"
+  },
+  "authors": [
+    {
+      "name": "DadyaMiga"
+    }
+  ],
+  "url": "https://github.com/JarRacos/ClueBook-Sync",
+  "manifest": "https://raw.githubusercontent.com/JarRacos/ClueBook-Sync/main/module.json",
+  "download": "https://raw.githubusercontent.com/JarRacos/ClueBook-Sync/dd53aff/ClueBook-Sync.zip",
+  "socket": true,
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/core.css",
+    "styles/cards.css",
+    "styles/board.css",
+    "styles/settings.css",
+    "styles/components.css",
+    "styles/tracker.css",
+    "styles/themes.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "ru",
+      "name": "Russian",
+      "path": "lang/ru.json"
+    },
+    {
+      "lang": "de",
+      "name": "German",
+      "path": "lang/de.json"
+    },
+    {
+      "lang": "fr",
+      "name": "French",
+      "path": "lang/fr.json"
+    }
+  ]
+}
