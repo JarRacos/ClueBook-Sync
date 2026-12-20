@@ -176,6 +176,22 @@ export class GitHubSyncService {
     }).render(true);
   }
 
+  static async verifyRepositoryAccess(config) {
+    const info = await this.githubRequest(config, "GET", `/repos/${config.repo}`);
+    if (info?.__notFound) {
+      throw new Error(`Репозиторий «${config.repo}» не найден или токен не имеет к нему доступа. Проверьте PAT (право Contents: Read and write) и название репозитория`);
+    }
+    if (info?.permissions && info.permissions.push === false) {
+      throw new Error(`У токена нет прав на запись в «${config.repo}». Нужно право Contents: Read and write`);
+    }
+    const branch = config.branch || "main";
+    const br = await this.githubRequest(config, "GET", `/repos/${config.repo}/branches/${encodeURIComponent(branch)}`);
+    if (br?.__notFound) {
+      throw new Error(`Ветка «${branch}» не найдена в репозитории «${config.repo}»`);
+    }
+    return info;
+  }
+
   static async syncFromApp(app) {
     if (!game.user?.isGM) {
       ui.notifications.warn("Синхронизация с сайтом доступна только GM");
@@ -200,6 +216,7 @@ export class GitHubSyncService {
     isSyncing = true;
     const started = Date.now();
     try {
+      await this.verifyRepositoryAccess({ ...cfg, repo });
       const wsId = app?.state?.activeWorkspace || "personal";
       const targetInfo = WorkspaceRepository.resolveTarget(wsId);
       if (targetInfo && targetInfo.canRead === false) {
@@ -740,10 +757,20 @@ export class GitHubSyncService {
     try {
       data = await response.json();
     } catch (err) { /* no body */ }
-    if (response.status === 404) return { __notFound: true };
+    if (response.status === 404) {
+      if (method === "GET") return { __notFound: true };
+      throw new Error(`GitHub: не найдено (404). Проверьте репозиторий «${config.repo}», ветку «${config.branch || "main"}» и права токена (Contents: Read and write)`);
+    }
     if (!response.ok) {
       const message = data?.message || `GitHub API ${response.status}`;
-      throw new Error(message);
+      const err = new Error(`${message} (HTTP ${response.status})`);
+      err.status = response.status;
+      if (response.status === 401) {
+        err.message = `GitHub отклонил токен (401). Проверьте PAT и срок его действия`;
+      } else if (response.status === 403) {
+        err.message = `${message} (HTTP 403). Проверьте право Contents: Read and write у токена`;
+      }
+      throw err;
     }
     return data;
   }
