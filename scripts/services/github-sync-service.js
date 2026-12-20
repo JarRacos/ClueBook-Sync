@@ -159,6 +159,13 @@ export class GitHubSyncService {
               return false;
             }
             await this.saveConfig(newCfg);
+            try {
+              await this.verifyRepositoryAccess(newCfg);
+              ui.notifications.info(`Доступ к GitHub подтверждён: ${newCfg.repo} (${newCfg.branch})`);
+            } catch (err) {
+              ui.notifications.error(`Настройки сохранены, но проверка GitHub не пройдена: ${err.message}`);
+              return false;
+            }
             ui.notifications.info("Настройки синхронизации с сайтом сохранены");
             if (thenSync) {
               // Let the dialog close first, then run sync.
@@ -254,20 +261,23 @@ export class GitHubSyncService {
       // 3. Commit cluebook.json (and trigger rebuild)
       const jsonStats = await this.commitJson({ ...cfg, repo }, payload);
 
-      const parts = [jsonStats.changed ? "cluebook.json обновлён" : "cluebook.json без изменений"];
+      const parts = [jsonStats.changed ? `cluebook.json обновлён${jsonStats.commitSha ? ` (коммит ${jsonStats.commitSha.slice(0, 7)})` : ""}` : "cluebook.json без изменений"];
       if (imageStats.uploaded) parts.push(`картинок загружено: ${imageStats.uploaded}`);
       if (imageStats.skipped) parts.push(`картинок уже в репозитории: ${imageStats.skipped}`);
       if (imageStats.failed.length) parts.push(`не найдено файлов: ${imageStats.failed.length}`);
       if (payload.foundryDocs?.length) parts.push(`документов Foundry: ${payload.foundryDocs.length}`);
       const secs = ((Date.now() - started) / 1000).toFixed(1);
-      ui.notifications.info(`Синхронизация завершена за ${secs} с: ${parts.join(", ")}. GitHub Actions пересоберёт сайт.`);
+      const version = globalThis.game?.modules?.get?.("ClueBook")?.version || "?";
+      ui.notifications.info(`ClueBook v${version}: синхронизация завершена за ${secs} с (${repo}@${cfg.branch || "main"}): ${parts.join(", ")}. GitHub Actions пересоберёт сайт.`);
+      if (jsonStats.changed) console.info("ClueBook | WebSync: commit", jsonStats.commitSha, jsonStats.htmlUrl || "");
       if (imageStats.failed.length) {
         console.warn("ClueBook | WebSync: images not found / not uploaded:", imageStats.failed);
       }
       if (cfg.siteUrl) console.log("ClueBook | WebSync: site URL:", cfg.siteUrl);
     } catch (err) {
+      const version = globalThis.game?.modules?.get?.("ClueBook")?.version || "?";
       console.error("ClueBook | WebSync error:", err);
-      ui.notifications.error(`Ошибка синхронизации с сайтом: ${err.message}`);
+      ui.notifications.error(`Ошибка синхронизации (ClueBook v${version}): ${err.message}`);
     } finally {
       isSyncing = false;
     }
@@ -842,13 +852,16 @@ export class GitHubSyncService {
       return { changed: false };
     }
     const workspace = payload.workspace || "workspace";
-    await this.putRemoteFile(
+    const result = await this.putRemoteFile(
       config,
       repoPath,
       this.bytesToBase64(bytes),
       `ClueBook sync: ${workspace} (${new Date().toISOString()})`,
       existing?.sha || null
     );
-    return { changed: true };
+    if (!result || result.__notFound || !result.commit?.sha) {
+      throw new Error("GitHub не подтвердил запись cluebook.json (нет данных коммита). Проверьте права токена Contents: Read and write и ветку");
+    }
+    return { changed: true, commitSha: result.commit.sha, htmlUrl: result.commit.html_url || "" };
   }
 }
