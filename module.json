@@ -12,9 +12,9 @@
       "name": "DadyaMiga"
     }
   ],
-  "url": "https://github.com/iii16092008i-maker/ClueBook-Sync",
-  "manifest": "https://raw.githubusercontent.com/iii16092008i-maker/ClueBook-Sync/main/module.json",
-  "download": "https://github.com/iii16092008i-maker/ClueBook-Sync/releases/latest/download/ClueBook-Sync.zip",
+  "url": "https://github.com/JarRacos/ClueBook-Sync",
+  "manifest": "https://raw.githubusercontent.com/JarRacos/ClueBook-Sync/main/module.json",
+  "download": "https://github.com/JarRacos/ClueBook-Sync/releases/latest/download/ClueBook-Sync.zip",
   "socket": true,
   "esmodules": [
     "scripts/main.js"
