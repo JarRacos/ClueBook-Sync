@@ -337,6 +337,7 @@ export class GitHubSyncService {
         const copy = foundry.utils.deepClone(raw);
         delete copy.gmNotes;
         if (copy.folderId && !visibleFolderIds.has(copy.folderId)) copy.folderId = "";
+        if (copy.img) copy.img = this.resolveImageException(copy.img);
         copy.tags = Array.isArray(raw.tags) ? raw.tags.filter((tagId) => visibleTagIds.has(tagId)) : [];
         entries.push({ id, tab, ...copy });
       }
@@ -369,6 +370,17 @@ export class GitHubSyncService {
   // -------------------------------------------------------------------------
   // Linked Foundry documents (@UUID[Item.xxx], {"type":"Item","uuid":"..."})
   // -------------------------------------------------------------------------
+  // External image URLs that are always replaced with precommitted local copies
+  // in the site repository (Foundry keeps the original URL in its data).
+  static IMAGE_URL_EXCEPTIONS = {
+    "https://static.wikia.nocookie.net/alberons-mistake/images/8/87/Silas_Aldrebb_(2).jpg/revision/latest?cb=20180605031452": "portraits/torgovets-bildred.webp"
+  };
+
+  static resolveImageException(value) {
+    const key = String(value ?? "").trim();
+    return this.IMAGE_URL_EXCEPTIONS[key] || value;
+  }
+
   static UUID_PATTERNS = [
     /@UUID\[([^\]\s]+)\](?:\{([^}]*)\})?/g,
     /@(?:Actor|Item|JournalEntry|JournalEntryPage|Scene|RollTable|Cards|Macro|Playlist|Compendium)\[([^\]\s]+)\](?:\{([^}]*)\})?/g,
@@ -647,7 +659,12 @@ export class GitHubSyncService {
 
   static collectImagePaths(payload, docs) {
     const paths = new Set();
+    const exceptionTargets = new Set(Object.values(this.IMAGE_URL_EXCEPTIONS));
     const add = (value) => {
+      const mapped = this.resolveImageException(value);
+      if (mapped !== value) return; // precommitted local exception asset in the site repo
+      const local = String(value ?? "").trim().replace(/^\/+/, "");
+      if (exceptionTargets.has(local)) return;
       const normalized = this.normalizeAssetPath(value);
       if (normalized) paths.add(normalized);
     };
