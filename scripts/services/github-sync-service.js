@@ -217,7 +217,12 @@ export class GitHubSyncService {
       if (cfg.includeFoundryDocs !== false) {
         try {
           const docs = await this.collectFoundryDocs(payload);
-          if (docs.length) payload.foundryDocs = docs;
+          if (docs.length) {
+            payload.foundryDocs = docs;
+            console.info("ClueBook | WebSync: foundryDocs collected:", docs.map((d) => `${d.type}:${d.name}`));
+          } else {
+            console.info("ClueBook | WebSync: no linked Foundry documents resolved");
+          }
         } catch (err) {
           console.warn("ClueBook | WebSync: foundryDocs collection failed:", err);
         }
@@ -341,7 +346,8 @@ export class GitHubSyncService {
     /@UUID\[([^\]\s]+)\](?:\{([^}]*)\})?/g,
     /@(?:Actor|Item|JournalEntry|JournalEntryPage|Scene|RollTable|Cards|Macro|Playlist|Compendium)\[([^\]\s]+)\](?:\{([^}]*)\})?/g,
     /\{\s*"type"\s*:\s*"[^"]+"\s*,\s*"uuid"\s*:\s*"([^"]+)"\s*\}/g,
-    /\{\s*"uuid"\s*:\s*"([^"]+)"\s*,\s*"type"\s*:\s*"[^"]+"\s*\}/g
+    /\{\s*"uuid"\s*:\s*"([^"]+)"\s*,\s*"type"\s*:\s*"[^"]+"\s*\}/g,
+    /\bdata-uuid\s*=\s*["']([^"']+)["']/gi
   ];
 
   static TEXT_FIELDS = ["text", "note", "event", "name", "subtitle", "owner", "attitude", "caption"];
@@ -367,13 +373,32 @@ export class GitHubSyncService {
       .replace(/\[\[\/gm[\s\S]*?\]\]/gi, "");
   }
 
+  static extractJournalPageHtml(page) {
+    if (!page) return "";
+    try {
+      if (page.type === "image") {
+        const src = page.src || page.system?.src || "";
+        if (src) return `<p><img src="${esc(src)}" alt="${esc(page.name || "")}"></p>`;
+      }
+      const text = page.text;
+      if (typeof text === "string") return text;
+      if (text && typeof text === "object") {
+        const content = text.content ?? text.markdown ?? text.value ?? "";
+        if (content) return String(content);
+      }
+      return String(page.content ?? page.system?.description?.value ?? page.system?.description ?? "");
+    } catch (err) {
+      return "";
+    }
+  }
+
   static extractDescriptionHtml(doc) {
     const type = doc?.documentName || doc?.constructor?.name || "";
     let html = "";
     try {
       if (type === "Item") {
         const d = doc.system?.description;
-        html = (d && typeof d === "object") ? (d.value ?? d.chat ?? "") : (d ?? "");
+        html = (d && typeof d === "object") ? (d.value ?? d.chat ?? d.unidentified ?? "") : (d ?? "");
       } else if (type === "Actor") {
         html = doc.system?.details?.biography?.value
           ?? doc.system?.details?.biography
@@ -381,13 +406,19 @@ export class GitHubSyncService {
           ?? doc.system?.biography
           ?? "";
       } else if (type === "JournalEntry") {
-        if (doc.pages?.contents) {
-          html = doc.pages.contents.map((page) => `<h2>${esc(page.name || "")}</h2>${page.text?.content ?? page.text?.markdown ?? ""}`).join("\n");
+        const pages = doc.pages?.contents ?? (Array.isArray(doc.pages) ? doc.pages : []);
+        if (pages.length) {
+          html = pages.map((page) => {
+            const body = this.extractJournalPageHtml(page);
+            if (!body) return "";
+            const title = page?.name ? `<h2>${esc(page.name)}</h2>` : "";
+            return `${title}${body}`;
+          }).filter(Boolean).join("\n");
         } else if (doc.content) {
           html = doc.content;
         }
       } else if (type === "JournalEntryPage") {
-        html = doc.text?.content ?? doc.text?.markdown ?? "";
+        html = this.extractJournalPageHtml(doc);
       } else if (type === "Scene") {
         html = doc.description || doc.flags?.ClueBook?.siteDescription || "";
       } else {
@@ -419,6 +450,115 @@ export class GitHubSyncService {
     };
   }
 
+  static async resolveFoundryDocument(uuid) {
+    const raw = String(uuid || "").trim();
+    if (!raw) return null;
+    const game = globalThis.game;
+
+    // 1. Native Foundry resolvers (API differs between v12/v13/v14).
+    const attempts = [];
+    if (typeof globalThis.fromUuid === "function") attempts.push(() => globalThis.fromUuid(raw));
+    const utils = globalThis.foundry?.utils;
+    if (typeof utils?.fromUuid === "function") attempts.push(() => utils.fromUuid(raw));
+    const documents = globalThis.foundry?.documents;
+    if (typeof documents?.fromUuid === "function") attempts.push(() => documents.fromUuid(raw));
+    if (typeof documents?.fromUuidSync === "function") attempts.push(() => documents.fromUuidSync(raw));
+    for (const attempt of attempts) {
+      try {
+        const doc = await attempt();
+        if (doc) return doc;
+      } catch (err) {
+        console.warn("ClueBook | WebSync: fromUuid failed for", raw, err);
+      }
+    }
+
+    const parts = raw.split(".").filter(Boolean);
+    if (!parts.length) return null;
+    const id = parts[parts.length - 1];
+    const collectionValues = (col) => {
+      if (!col) return [];
+      if (Array.isArray(col)) return col;
+      if (Array.isArray(col.contents)) return col.contents;
+      if (col instanceof Map) return [...col.values()];
+      if (col instanceof Set) return [...col];
+      try { return Array.from(col); } catch (err) { return []; }
+    };
+
+    // 2. Compendium.<packId>.<Type>.<id>
+    if (parts[0] === "Compendium" && parts.length >= 4) {
+      const pack = game?.packs?.get?.(parts[1]);
+      const docId = parts[parts.length - 1];
+      if (pack) {
+        try {
+          if (typeof pack.getDocument === "function") {
+            const doc = await pack.getDocument(docId);
+            if (doc) return doc;
+          }
+          const index = await pack.getIndex?.();
+          const entry = index?.find?.((e) => (e._id || e.id) === docId);
+          if (entry) return { ...entry, uuid: raw, documentName: parts[parts.length - 2] || entry.type };
+        } catch (err) {
+          console.warn("ClueBook | WebSync: compendium lookup failed for", raw, err);
+        }
+      }
+    }
+
+    // 3. World collections by id (also works if the UUID prefix is stale).
+    const worldCollections = [
+      () => game?.items?.get?.(id),
+      () => game?.journal?.get?.(id),
+      () => game?.actors?.get?.(id),
+      () => game?.scenes?.get?.(id),
+      () => game?.tables?.get?.(id),
+      () => game?.macros?.get?.(id),
+      () => game?.cards?.get?.(id),
+      () => game?.playlists?.get?.(id),
+      () => game?.users?.get?.(id),
+      () => game?.folders?.get?.(id)
+    ];
+    for (const getter of worldCollections) {
+      try {
+        const doc = getter();
+        if (doc) return doc;
+      } catch (err) { /* try next */ }
+    }
+
+    // 4. Journal pages.
+    for (const journal of collectionValues(game?.journal)) {
+      try {
+        const page = journal?.pages?.get?.(id);
+        if (page) return page;
+      } catch (err) { /* try next */ }
+    }
+
+    // 5. Items embedded in actors.
+    for (const actor of collectionValues(game?.actors)) {
+      try {
+        const item = actor?.items?.get?.(id);
+        if (item) return item;
+        const found = collectionValues(actor?.items).find((it) => it?.id === id);
+        if (found) return found;
+      } catch (err) { /* try next */ }
+    }
+
+    // 6. Last resort: search every compendium for the id.
+    for (const pack of collectionValues(game?.packs)) {
+      try {
+        if (typeof pack?.getDocument === "function") {
+          try {
+            const doc = await pack.getDocument(id);
+            if (doc) return doc;
+          } catch (err) { /* not in this pack */ }
+        }
+        const index = await pack?.getIndex?.();
+        const entry = index?.find?.((e) => (e._id || e.id) === id);
+        if (entry) return { ...entry, uuid: raw, documentName: entry.type || parts[0] };
+      } catch (err) { /* try next pack */ }
+    }
+
+    return null;
+  }
+
   static async collectFoundryDocs(payload) {
     const seen = new Set();
     const found = new Map();
@@ -435,20 +575,15 @@ export class GitHubSyncService {
       for (const field of this.TEXT_FIELDS) enqueueFromText(entry[field]);
     }
 
-    const resolveFn = globalThis.fromUuid || globalThis.foundry?.utils?.fromUuid;
-    if (typeof resolveFn !== "function") return [];
-
     let processed = 0;
     while (queue.length && processed < 120) {
       const uuid = queue.shift();
       processed += 1;
-      let doc = null;
-      try {
-        doc = await resolveFn(uuid);
-      } catch (err) {
-        console.warn("ClueBook | WebSync: fromUuid failed for", uuid, err);
+      const doc = await this.resolveFoundryDocument(uuid);
+      if (!doc) {
+        console.warn("ClueBook | WebSync: could not resolve Foundry document", uuid);
+        continue;
       }
-      if (!doc) continue;
       const info = this.extractFoundryDoc(doc, uuid);
       found.set(uuid, info);
       if (info.uuid && !found.has(info.uuid)) found.set(info.uuid, info);
