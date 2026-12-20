@@ -1,0 +1,73 @@
+  <div class="settings-container">
+    <div class="settings-header" style="text-align: center; margin-bottom: 20px;">
+      <i class="fas fa-layer-group" style="font-size: 32px; color: var(--cb-accent); margin-bottom: 10px;"></i>
+      <h2 style="margin: 0; border: none; padding: 0;">{{localize "CLUEBOOK.Settings.ManageBoards"}}</h2>
+      <p class="settings-hint" style="margin-top: 5px;">{{localize "CLUEBOOK.Settings.ManageBoardsHint"}}</p>
+    </div>
+
+    <div class="settings-section" style="background: rgba(0,0,0,0.1); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <select id="cb-workspace-select" class="setting-input" style="flex: 1; font-size: 16px; padding: 8px; height: auto;">
+          {{#each workspaces}}
+            <option value="{{this.id}}" {{#if (eq this.id ../activeWorkspace)}}selected{{/if}}>{{this.name}}</option>
+          {{/each}}
+        </select>
+        
+        <button type="button" data-action="toggleFavoriteWorkspace" data-workspace-id="{{activeWorkspace}}" title="{{#if isFavoriteActiveWorkspace}}{{localize 'CLUEBOOK.Workspaces.RemoveFavorite'}}{{else}}{{localize 'CLUEBOOK.Workspaces.Favorite'}}{{/if}}" style="flex: 0 0 auto; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; background: {{#if isFavoriteActiveWorkspace}}rgba(255, 215, 0, 0.2){{else}}rgba(255,255,255,0.1){{/if}}; border: 1px solid {{#if isFavoriteActiveWorkspace}}rgba(255, 215, 0, 0.5){{else}}rgba(255,255,255,0.2){{/if}}; color: {{#if isFavoriteActiveWorkspace}}#ffd700{{else}}rgba(255,255,255,0.7){{/if}}; border-radius: 6px;">
+          <i class="{{#if isFavoriteActiveWorkspace}}fas{{else}}far{{/if}} fa-star"></i>
+        </button>
+
+        <button type="button" data-action="editWorkspace" title="{{localize "CLUEBOOK.Settings.EditWorkspace"}}" style="flex: 0 0 auto; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;">
+          <i class="fas fa-cog"></i>
+        </button>
+
+        {{#if (or (and isGM (ne activeWorkspace "personal")) (eq activeWorkspace "personal"))}}
+        <button type="button" data-action="deleteWorkspace" title="{{localize "CLUEBOOK.Settings.DeleteWorkspace"}}" style="flex: 0 0 auto; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,0,0,0.2); border: 1px solid rgba(255,0,0,0.5); color: #ff5252; border-radius: 6px;">
+          <i class="fas fa-trash"></i>
+        </button>
+        {{/if}}
+      </div>
+      
+      <div style="margin-top: 15px; display: flex; justify-content: center;">
+        <button id="cb-workspace-create" type="button" style="width: auto; padding: 6px 15px; border-radius: 20px; background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.3); font-size: 13px; cursor: pointer; transition: all 0.2s;">
+          <i class="fas fa-plus"></i> {{localize "CLUEBOOK.Settings.CreateSharedBoard"}}
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3 style="font-size: 14px; color: rgba(255,255,255,0.6); margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;"><i class="fas fa-database"></i> {{localize "CLUEBOOK.Settings.DataJSON"}}</h3>
+      <div style="display: flex; gap: 10px;">
+        {{#unless isReadOnly}}
+        <button type="button" data-action="importJSON" style="flex: 1; padding: 8px; cursor: pointer; background: rgba(123, 97, 255, 0.2); border: 1px solid rgba(123, 97, 255, 0.4); border-radius: 6px; font-size: 13px;">
+          <i class="fas fa-file-import"></i> {{localize "CLUEBOOK.Settings.Import"}}
+        </button>
+        {{/unless}}
+        <button type="button" data-action="exportJSON" style="flex: 1; padding: 8px; cursor: pointer; background: rgba(0, 150, 136, 0.2); border: 1px solid rgba(0, 150, 136, 0.4); border-radius: 6px; font-size: 13px;">
+          <i class="fas fa-file-export"></i> {{localize "CLUEBOOK.Settings.Export"}}
+        </button>
+        <button type="button" data-action="copyDataFormat" title="{{localize "CLUEBOOK.Settings.DataFormat"}}" style="flex: 0 0 auto; width: 38px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;">
+          <i class="fas fa-code"></i>
+        </button>
+      </div>
+    </div>
+
+    {{#if isGM}}
+    <div class="settings-section" style="margin-top: 20px;">
+      <h3 style="font-size: 14px; color: rgba(255,255,255,0.6); margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;"><i class="fas fa-cloud-upload-alt"></i> Синхронизация с сайтом (GitHub)</h3>
+      <p class="settings-hint" style="margin: 0 0 10px 0; font-size: 12px; line-height: 1.45;">
+        Коммитит текущую доску в <b>cluebook.json</b> (без GM-заметок, скрытых карточек и секретных тегов),
+        загружает новые картинки в <b>assets/cluebook/</b> и переносит связанные предметы/документы Foundry.
+        GitHub Actions после коммита пересобирает сайт.
+      </p>
+      <div style="display: flex; gap: 10px; align-items: stretch;">
+        <button type="button" data-action="syncWebsite" style="flex: 1; padding: 9px 12px; cursor: pointer; background: rgba(46, 204, 113, 0.2); border: 1px solid rgba(46, 204, 113, 0.45); border-radius: 6px; font-size: 13px; font-weight: 600;">
+          <i class="fas fa-sync-alt"></i> Синхронизировать сайт
+        </button>
+        <button type="button" data-action="configureWebsiteSync" title="Настройки синхронизации (репозиторий, токен)" style="flex: 0 0 auto; width: 40px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;">
+          <i class="fas fa-cog"></i>
+        </button>
+      </div>
+    </div>
+    {{/if}}
+  </div>

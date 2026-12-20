@@ -1,0 +1,329 @@
+<div class="tab active {{#if isBoardView}}board-canvas{{/if}}" data-tab="{{activeTab}}">
+  
+  {{#if isWorkspaces}}
+    {{> "modules/ClueBook/templates/partials/tab-workspaces.hbs"}}
+  {{/if}}
+  {{#if isSettings}}
+    {{> "modules/ClueBook/templates/partials/tab-settings.hbs"}}
+  {{else}}
+  
+
+
+  {{#if (eq activeTab "search")}}
+  <div class="search-container" style="padding: 10px; background: rgba(0,0,0,0.2); border-bottom: 1px solid rgba(255,255,255,0.1);">
+    <div style="position: relative;">
+      <i class="fas fa-search search-icon"></i>
+      <input type="text" id="cluebook-search" class="cluebook-search-input" placeholder="{{localize "CLUEBOOK.Settings.SearchPlaceholder"}}" value="{{searchQuery}}">
+      {{#if (or searchQuery searchTags.length)}}
+      <i id="cluebook-search-clear" class="fas fa-times-circle" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; color: rgba(255,255,255,0.6); font-size: 14px; transition: color 0.2s;" title="{{localize 'CLUEBOOK.Settings.ClearSearch'}}"></i>
+      {{/if}}
+    </div>
+    
+    {{#if availableSearchTags.length}}
+    <div class="cluebook-search-tags" style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px;">
+      {{#each availableSearchTags}}
+      <span class="cb-tag cb-search-tag {{#if this.isActive}}active{{/if}}" data-tag-id="{{this.id}}" style="cursor: pointer; {{#if this.isActive}}background: {{this.color}}; border-color: #fff; box-shadow: 0 0 5px {{this.color}};{{else}}background: transparent; border-color: {{this.color}}; color: {{this.color}}; opacity: 0.7;{{/if}}" title="{{this.name}}{{#if this.isSecret}} ({{localize 'CLUEBOOK.Entry.SecretTag'}}){{/if}}">
+        {{#if this.isSecret}}<i class="fas fa-eye-slash" style="opacity:0.6; font-size:10px;"></i>{{/if}}
+        {{this.name}}
+      </span>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    {{#if searchCategoryChips.length}}
+    <div class="cb-search-category-chips">
+      {{#each searchCategoryChips}}
+      <button type="button" class="cb-filter-pill {{#if this.active}}active{{/if}}" data-action="filterSearchCategory" data-category="{{this.id}}">
+        {{#if this.icon}}<i class="{{this.icon}}"></i> {{/if}}
+        <span>{{this.label}}</span>
+        <span class="cb-filter-count">{{this.count}}</span>
+      </button>
+      {{/each}}
+    </div>
+    {{/if}}
+  </div>
+  {{/if}}
+
+  {{#if isBoardView}}
+  <button class="board-recenter-btn" title="{{localize "CLUEBOOK.Board.Recenter"}}" data-action="recenterBoard">
+    <i class="fas fa-crosshairs"></i>
+  </button>
+  {{#if boardTocItems.length}}
+  <button class="board-toc-btn" title="{{localize "CLUEBOOK.Board.Toc"}}" data-action="openBoardToc">
+    <i class="fas fa-list-ol"></i>
+  </button>
+  {{/if}}
+  {{/if}}
+
+  {{#unless (or isBoardView (eq activeTab "gallery"))}}
+  <div class="cb-tab-toolbar">
+    {{#if (eq activeTab "quests")}}
+    <div class="cb-status-filter-strip" style="margin: 0; padding: 0; background: transparent; border: none;">
+      <button type="button" class="cb-filter-pill {{#if (or (eq activeQuestFilter 'all') (not activeQuestFilter))}}active{{/if}}" data-action="filterQuestStatus" data-status="all">
+        {{localize "CLUEBOOK.Filter.All"}} <span class="cb-filter-count">{{questCounts.all}}</span>
+      </button>
+      <button type="button" class="cb-filter-pill {{#if (eq activeQuestFilter 'active')}}active{{/if}}" data-action="filterQuestStatus" data-status="active">
+        ⏳ {{localize "CLUEBOOK.Filter.Active"}} <span class="cb-filter-count">{{questCounts.active}}</span>
+      </button>
+      <button type="button" class="cb-filter-pill {{#if (eq activeQuestFilter 'completed')}}active{{/if}}" data-action="filterQuestStatus" data-status="completed">
+        ✅ {{localize "CLUEBOOK.Filter.Completed"}} <span class="cb-filter-count">{{questCounts.completed}}</span>
+      </button>
+      <button type="button" class="cb-filter-pill {{#if (eq activeQuestFilter 'failed')}}active{{/if}}" data-action="filterQuestStatus" data-status="failed">
+        ❌ {{localize "CLUEBOOK.Filter.Failed"}} <span class="cb-filter-count">{{questCounts.failed}}</span>
+      </button>
+    </div>
+    {{else if (eq activeTab "npc")}}
+    <div class="cb-status-filter-strip" style="margin: 0; padding: 0; background: transparent; border: none;">
+      <button type="button" class="cb-filter-pill {{#if (or (eq activeNpcFilter 'all') (not activeNpcFilter))}}active{{/if}}" data-action="filterNpcStatus" data-status="all">
+        {{localize "CLUEBOOK.Filter.All"}} <span class="cb-filter-count">{{npcCounts.all}}</span>
+      </button>
+      <button type="button" class="cb-filter-pill {{#if (eq activeNpcFilter 'alive')}}active{{/if}}" data-action="filterNpcStatus" data-status="alive">
+        💚 {{localize "CLUEBOOK.Filter.Alive"}} <span class="cb-filter-count">{{npcCounts.alive}}</span>
+      </button>
+      <button type="button" class="cb-filter-pill {{#if (eq activeNpcFilter 'dead')}}active{{/if}}" data-action="filterNpcStatus" data-status="dead">
+        💀 {{localize "CLUEBOOK.Filter.Dead"}} <span class="cb-filter-count">{{npcCounts.dead}}</span>
+      </button>
+      <button type="button" class="cb-filter-pill {{#if (eq activeNpcFilter 'unknown')}}active{{/if}}" data-action="filterNpcStatus" data-status="unknown">
+        ❓ {{localize "CLUEBOOK.Filter.Unknown"}} <span class="cb-filter-count">{{npcCounts.unknown}}</span>
+      </button>
+    </div>
+    {{/if}}
+
+    <div class="cb-toolbar-spacer"></div>
+
+    {{#if (eq activeTab "quests")}}
+    <button type="button" class="cb-filter-pill cb-sort-btn" data-action="toggleSortMenu" data-tab="quests" title="{{localize 'CLUEBOOK.Sort.Sort'}}">
+      <i class="fas fa-sort-amount-down-alt"></i>
+      <span>{{currentQuestSortLabel}}</span>
+      <i class="fas fa-chevron-down cb-sort-chevron"></i>
+    </button>
+    {{else if (eq activeTab "timeline")}}
+    <button type="button" class="cb-filter-pill cb-sort-btn" data-action="toggleSortMenu" data-tab="timeline" title="{{localize 'CLUEBOOK.Sort.Sort'}}">
+      <i class="fas fa-sort-amount-down-alt"></i>
+      <span>{{currentTimelineSortLabel}}</span>
+      <i class="fas fa-chevron-down cb-sort-chevron"></i>
+    </button>
+    {{/if}}
+
+    {{#unless (eq activeTab "gallery")}}
+    <button type="button" class="cb-filter-pill cb-view-btn" data-action="toggleViewMenu" data-tab="{{activeTab}}" title="{{localize 'CLUEBOOK.View.ViewMode'}}">
+      <i class="fas {{currentViewIcon}}"></i>
+      <span>{{currentViewLabel}}</span>
+      <i class="fas fa-chevron-down cb-sort-chevron"></i>
+    </button>
+    {{/unless}}
+  </div>
+  {{/unless}}
+
+  <div class="entries-list {{#if (eq currentViewMode 'compact')}}is-compact-view{{else if (eq currentViewMode 'list')}}is-list-view{{else}}is-grid-view{{/if}}">
+    {{> "modules/ClueBook/templates/partials/tab-board.hbs"}}
+
+    {{#if (eq activeTab "search")}}
+      {{#each searchGroups}}
+      <div class="cb-search-group">
+        <div class="cb-search-group-header">
+          <div class="cb-search-group-title-wrap">
+            <i class="{{this.icon}} cb-search-group-icon"></i>
+            <span class="cb-search-group-title">{{this.label}}</span>
+            <span class="cb-search-group-badge">{{this.count}}</span>
+          </div>
+        </div>
+        <div class="cb-search-group-entries">
+          {{#each this.entries}}
+            {{> "modules/ClueBook/templates/partials/entry-card.hbs"}}
+          {{/each}}
+        </div>
+      </div>
+      {{/each}}
+    {{else if (not isBoardView)}}
+      {{#each foldersTop}}
+      <div class="cb-folder-section color-{{this.color}} {{#if this.isCollapsed}}is-collapsed{{/if}} {{#if this.isHidden}}is-hidden{{/if}}" data-folder-id="{{this.id}}" {{#if this.customStyle}}style="{{this.customStyle}}"{{/if}}>
+        <div class="cb-folder-header" draggable="true" data-action="toggleFolderCollapse" data-folder-id="{{this.id}}">
+          <div class="cb-folder-title-wrap">
+            <i class="fas {{#if this.isCollapsed}}fa-folder{{else}}fa-folder-open{{/if}} cb-folder-icon" {{#if this.customIconStyle}}style="{{this.customIconStyle}}"{{/if}}></i>
+            <span class="cb-folder-name">{{this.name}}</span>
+            <span class="cb-folder-badge">{{this.count}}</span>
+            {{#if this.isHidden}}
+              <i class="fas fa-eye-slash cb-folder-hidden-icon" style="color: #ff6b6b; font-size: 11px; margin-left: 4px;" title="{{localize 'CLUEBOOK.Entry.Hidden'}}"></i>
+            {{else if this.visibleTo.length}}
+              <i class="fas fa-user-lock cb-folder-hidden-icon" style="color: #ffb642; font-size: 11px; margin-left: 4px;" title="{{localize 'CLUEBOOK.Entry.PartiallyHidden'}}"></i>
+            {{/if}}
+          </div>
+          <div class="cb-folder-controls">
+            {{#unless @root.isReadOnly}}
+            {{#if @root.isGM}}
+            <button type="button" class="cb-folder-btn btn-visibility {{#if this.isHidden}}is-hidden{{/if}}" data-action="toggleFolderVisibility" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.Visibility'}}">
+              <i class="fas {{#if this.isHidden}}fa-eye-slash{{else if this.visibleTo.length}}fa-user-lock{{else}}fa-eye{{/if}}"></i>
+            </button>
+            {{/if}}
+            <button type="button" class="cb-folder-btn btn-add-entry" data-action="addEntryToFolder" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.AddEntry'}}">
+              <i class="fas fa-plus"></i>
+            </button>
+            <button type="button" class="cb-folder-btn btn-send-board" data-action="sendFolderToBoard" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.SendToBoard'}}">
+              <i class="fas fa-project-diagram"></i>
+            </button>
+            <button type="button" class="cb-folder-btn btn-move-pos" data-action="toggleFolderPosition" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.MoveDown'}}">
+              <i class="fas fa-arrow-down"></i>
+            </button>
+            <button type="button" class="cb-folder-btn btn-edit-folder" data-action="editFolder" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.Edit'}}">
+              <i class="fas fa-pencil-alt"></i>
+            </button>
+            <button type="button" class="cb-folder-btn btn-delete-folder" data-action="deleteFolder" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.Delete'}}">
+              <i class="fas fa-trash"></i>
+            </button>
+            {{/unless}}
+            <i class="fas fa-chevron-down cb-folder-chevron"></i>
+          </div>
+        </div>
+        <div class="cb-folder-entries">
+          {{#each this.entries}}
+            {{> "modules/ClueBook/templates/partials/entry-card.hbs"}}
+          {{else}}
+            <div class="cb-folder-empty">
+              <i class="fas fa-inbox"></i>
+              <span>{{localize "CLUEBOOK.Folder.EmptyHint"}}</span>
+            </div>
+          {{/each}}
+        </div>
+      </div>
+      {{/each}}
+
+      <div class="cb-root-entries">
+        {{#each rootEntries}}
+          {{> "modules/ClueBook/templates/partials/entry-card.hbs"}}
+        {{/each}}
+      </div>
+
+      {{#each foldersBottom}}
+      <div class="cb-folder-section color-{{this.color}} {{#if this.isCollapsed}}is-collapsed{{/if}} {{#if this.isHidden}}is-hidden{{/if}}" data-folder-id="{{this.id}}" {{#if this.customStyle}}style="{{this.customStyle}}"{{/if}}>
+        <div class="cb-folder-header" draggable="true" data-action="toggleFolderCollapse" data-folder-id="{{this.id}}">
+          <div class="cb-folder-title-wrap">
+            <i class="fas {{#if this.isCollapsed}}fa-folder{{else}}fa-folder-open{{/if}} cb-folder-icon" {{#if this.customIconStyle}}style="{{this.customIconStyle}}"{{/if}}></i>
+            <span class="cb-folder-name">{{this.name}}</span>
+            <span class="cb-folder-badge">{{this.count}}</span>
+            {{#if this.isHidden}}
+              <i class="fas fa-eye-slash cb-folder-hidden-icon" style="color: #ff6b6b; font-size: 11px; margin-left: 4px;" title="{{localize 'CLUEBOOK.Entry.Hidden'}}"></i>
+            {{else if this.visibleTo.length}}
+              <i class="fas fa-user-lock cb-folder-hidden-icon" style="color: #ffb642; font-size: 11px; margin-left: 4px;" title="{{localize 'CLUEBOOK.Entry.PartiallyHidden'}}"></i>
+            {{/if}}
+          </div>
+          <div class="cb-folder-controls">
+            {{#unless @root.isReadOnly}}
+            {{#if @root.isGM}}
+            <button type="button" class="cb-folder-btn btn-visibility {{#if this.isHidden}}is-hidden{{/if}}" data-action="toggleFolderVisibility" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.Visibility'}}">
+              <i class="fas {{#if this.isHidden}}fa-eye-slash{{else if this.visibleTo.length}}fa-user-lock{{else}}fa-eye{{/if}}"></i>
+            </button>
+            {{/if}}
+            <button type="button" class="cb-folder-btn btn-add-entry" data-action="addEntryToFolder" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.AddEntry'}}">
+              <i class="fas fa-plus"></i>
+            </button>
+            <button type="button" class="cb-folder-btn btn-send-board" data-action="sendFolderToBoard" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.SendToBoard'}}">
+              <i class="fas fa-project-diagram"></i>
+            </button>
+            <button type="button" class="cb-folder-btn btn-move-pos" data-action="toggleFolderPosition" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.MoveUp'}}">
+              <i class="fas fa-arrow-up"></i>
+            </button>
+            <button type="button" class="cb-folder-btn btn-edit-folder" data-action="editFolder" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.Edit'}}">
+              <i class="fas fa-pencil-alt"></i>
+            </button>
+            <button type="button" class="cb-folder-btn btn-delete-folder" data-action="deleteFolder" data-folder-id="{{this.id}}" title="{{localize 'CLUEBOOK.Folder.Delete'}}">
+              <i class="fas fa-trash"></i>
+            </button>
+            {{/unless}}
+            <i class="fas fa-chevron-down cb-folder-chevron"></i>
+          </div>
+        </div>
+        <div class="cb-folder-entries">
+          {{#each this.entries}}
+            {{> "modules/ClueBook/templates/partials/entry-card.hbs"}}
+          {{else}}
+            <div class="cb-folder-empty">
+              <i class="fas fa-inbox"></i>
+              <span>{{localize "CLUEBOOK.Folder.EmptyHint"}}</span>
+            </div>
+          {{/each}}
+        </div>
+      </div>
+      {{/each}}
+    {{else}}
+      {{#each entries}}
+        {{> "modules/ClueBook/templates/partials/entry-card.hbs"}}
+      {{/each}}
+    {{/if}}
+  </div>
+
+  {{#unless isWorkspaces}}
+  {{#unless isSettings}}
+  {{#unless entries.length}}
+    {{#if (or (ne activeTab "search") searchQuery)}}
+    <div class="cb-empty-state-wrapper" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5;">
+      <div class="cb-empty-state">
+        <i class="fas {{#if isBoardView}}fa-project-diagram{{else if (eq activeTab "search")}}fa-search{{else}}fa-sticky-note{{/if}}"></i>
+        <p>
+          {{#if isBoardView}}
+            {{{localize "CLUEBOOK.EmptyState.Board"}}}
+          {{else if (eq activeTab "search")}}
+            {{{localize "CLUEBOOK.EmptyState.Search"}}}
+          {{else}}
+            {{{localize "CLUEBOOK.EmptyState.List"}}}
+          {{/if}}
+        </p>
+      </div>
+    </div>
+    {{/if}}
+  {{/unless}}
+  {{/unless}}
+  {{/unless}}
+
+  {{#unless isReadOnly}}
+  {{#if showAddBtn}}
+  <div class="add-entry-btn-container">
+    <button type="button" class="cb-main-add-btn" data-action="addEntry">
+      <i class="fas fa-plus"></i> {{localize "CLUEBOOK.Entry.Add"}}
+    </button>
+    <button type="button" class="cb-folder-add-btn" data-action="createFolder" title="{{localize 'CLUEBOOK.Folder.CreateTitle'}}">
+      <i class="fas fa-folder-plus"></i> {{localize "CLUEBOOK.Folder.AddFolder"}}
+    </button>
+    {{#if (eq activeTab "gallery")}}
+    <button type="button" data-action="uploadBatchGallery" class="cb-btn-batch-upload" style="background: linear-gradient(135deg, #00acc1 0%, #00838f 100%);" title="{{localize "CLUEBOOK.Gallery.BatchUploadHint"}}">
+      <i class="fas fa-images"></i> {{localize "CLUEBOOK.Gallery.BatchUpload"}}
+    </button>
+    <input type="file" class="cb-batch-file-input" multiple accept="image/*" style="display: none;">
+    {{/if}}
+  </div>
+  {{/if}}
+  {{/unless}}
+
+  {{#if isBoardView}}
+  {{#if settings.theme.showHotkeys}}
+  <div class="board-hotkeys-hint premium-legend">
+    <div class="legend-header">
+      <span><i class="fas fa-keyboard"></i> {{localize "CLUEBOOK.Hotkeys.Title"}}</span>
+      <i class="fas fa-times close-legend" data-action="hideHotkeys" title="{{localize "CLUEBOOK.Hotkeys.HideHint"}}"></i>
+    </div>
+    <div class="legend-grid">
+      <div class="legend-item"><kbd>{{localize "CLUEBOOK.Hotkeys.LeftClickBackground"}}</kbd> {{localize "CLUEBOOK.Hotkeys.Lasso"}}</div>
+      <div class="legend-item"><kbd>{{localize "CLUEBOOK.Hotkeys.RightClickBackground"}}</kbd> {{localize "CLUEBOOK.Hotkeys.CreateEntry"}}</div>
+      <div class="legend-item"><kbd>{{localize "CLUEBOOK.Hotkeys.RightClickGroup"}}</kbd> {{localize "CLUEBOOK.Hotkeys.Align"}}</div>
+      <div class="legend-item"><kbd>{{localize "CLUEBOOK.Hotkeys.ShiftLeftClick"}}</kbd> {{localize "CLUEBOOK.Hotkeys.SelectGrid"}}</div>
+      <div class="legend-item"><kbd>{{localize "CLUEBOOK.Hotkeys.ControlLeftClick"}}</kbd> {{localize "CLUEBOOK.Hotkeys.SelectGrid"}}</div>
+      <div class="legend-item"><kbd>{{localize "CLUEBOOK.Hotkeys.AltLeftClick"}}</kbd> {{localize "CLUEBOOK.Hotkeys.PlacePin"}}</div>
+      <div class="legend-item"><kbd>{{localize "CLUEBOOK.Hotkeys.CtrlV"}}</kbd> {{localize "CLUEBOOK.Hotkeys.PasteImage"}}</div>
+      <div class="legend-item"><kbd>{{localize "CLUEBOOK.Hotkeys.MouseWheel"}}</kbd> {{localize "CLUEBOOK.Hotkeys.Zoom"}}</div>
+      <div class="legend-item"><kbd>{{localize "CLUEBOOK.Hotkeys.MouseWheelClick"}}</kbd> {{localize "CLUEBOOK.Hotkeys.Pan"}}</div>
+    </div>   
+  </div>
+  {{/if}}
+  {{/if}}
+
+  <div class="cb-selection-hud" style="display: none;">
+    <div class="cb-selection-hud-info">
+      <i class="fas fa-check-double"></i>
+      <span class="cb-selection-hud-text">{{localize "CLUEBOOK.Selection.Selected"}} <b class="cb-selection-count">0</b></span>
+    </div>
+    <button type="button" class="cb-selection-hud-clear" data-action="clearSelection" title="{{localize 'CLUEBOOK.Selection.Clear'}}">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  {{/if}}
+</div>
