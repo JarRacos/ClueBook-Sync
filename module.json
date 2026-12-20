@@ -14,7 +14,7 @@
   ],
   "url": "https://github.com/JarRacos/ClueBook-Sync",
   "manifest": "https://raw.githubusercontent.com/JarRacos/ClueBook-Sync/main/module.json",
-  "download": "https://github.com/JarRacos/ClueBook-Sync/releases/latest/download/ClueBook-Sync.zip",
+  "download": "https://raw.githubusercontent.com/JarRacos/ClueBook-Sync/main/ClueBook-Sync.zip",
   "socket": true,
   "esmodules": [
     "scripts/main.js"
